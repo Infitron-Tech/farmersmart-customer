@@ -168,6 +168,11 @@ function TopicRow({ topic }: { topic: CommunityTopic }) {
         <p className="text-base font-medium text-gray-900 line-clamp-1 group-hover:text-primary transition-colors">
           {topic.title}
         </p>
+        {topic.body && (
+          <p className="text-sm text-gray-500 mt-0.5 line-clamp-2 break-words">
+            {topic.body}
+          </p>
+        )}
         <p className="text-sm text-gray-400 mt-0.5">
           by {topic.author?.name}
         </p>

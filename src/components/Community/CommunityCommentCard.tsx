@@ -8,12 +8,15 @@ import { Reply, Trash2, Edit2 } from "lucide-react";
 interface CommunityCommentCardProps {
   comment: CommunityComment;
   isNested?: boolean;
-  isOwner?: boolean;
-  onVote?: () => void;
+  /** Logged-in user's id; edit/delete controls show only on that user's own comments and replies. */
+  currentUserId?: number | null;
+  /** Called with the id of the comment or reply that was voted on. */
+  onVote?: (commentId: number) => void;
   onReply?: (parentId: number) => void;
   onEdit?: (id: number, body: string) => void;
   onDelete?: (id: number) => void;
-  isLoading?: boolean;
+  /** Id of the comment whose vote request is in flight. */
+  votingId?: number | null;
   isLoggedIn?: boolean;
 }
 
@@ -21,20 +24,22 @@ const CommunityCommentCard: FC<CommunityCommentCardProps> = memo(
   ({
     comment,
     isNested = false,
-    isOwner = false,
+    currentUserId = null,
     onVote,
     onReply,
     onEdit,
     onDelete,
-    isLoading = false,
+    votingId = null,
     isLoggedIn = false,
   }) => {
     const [isEditing, setIsEditing] = useState(false);
     const [editBody, setEditBody] = useState(comment.body);
+    const isOwner = currentUserId != null && comment.author?.id === currentUserId;
+    const isLoading = votingId === comment.id;
 
     const handleSaveEdit = () => {
-      if (editBody.trim() !== comment.body) {
-        onEdit?.(comment.id, editBody);
+      if (editBody.trim() && editBody.trim() !== comment.body) {
+        onEdit?.(comment.id, editBody.trim());
       }
       setIsEditing(false);
     };
@@ -99,7 +104,7 @@ const CommunityCommentCard: FC<CommunityCommentCardProps> = memo(
               </div>
             </div>
           ) : (
-            <p className="text-sm text-gray-800 break-words">{comment.body}</p>
+            <p className="text-sm text-gray-800 break-words whitespace-pre-wrap">{comment.body}</p>
           )}
 
           {/* Footer */}
@@ -110,7 +115,8 @@ const CommunityCommentCard: FC<CommunityCommentCardProps> = memo(
                 hasVoted={comment.has_voted}
                 loading={isLoading}
                 disabled={!isLoggedIn}
-                onVote={onVote || (() => {})}
+                onVote={() => onVote?.(comment.id)}
+                tooltipMessage="Login to upvote"
               />
               {isLoggedIn && !isNested && (
                 <Button
@@ -135,11 +141,11 @@ const CommunityCommentCard: FC<CommunityCommentCardProps> = memo(
                 key={reply.id}
                 comment={reply}
                 isNested
-                isOwner={isOwner}
+                currentUserId={currentUserId}
                 onVote={onVote}
                 onEdit={onEdit}
                 onDelete={onDelete}
-                isLoading={isLoading}
+                votingId={votingId}
                 isLoggedIn={isLoggedIn}
               />
             ))}
