@@ -32,7 +32,8 @@ const CommunitySection: FC = () => {
         sort: "latest",
       });
       if (result.data) {
-        setTopics(Array.isArray(result.data) ? result.data : []);
+        // Paginated response: { current_page, ..., data: CommunityTopic[] }
+        setTopics(Array.isArray(result.data.data) ? result.data.data : []);
       }
       setIsLoading(false);
     };

@@ -247,7 +247,8 @@ const ForumPage: NextPageWithLayout = () => {
 
   const { data: categoriesRes } = useSWR("forum/categories", getForumCategories);
 
-  const topics: CommunityTopic[] = Array.isArray(topicsRes?.data) ? topicsRes.data : [];
+  // The API returns a paginated object: { current_page, last_page, ..., data: CommunityTopic[] }
+  const topics: CommunityTopic[] = Array.isArray(topicsRes?.data?.data) ? topicsRes.data.data : [];
   const categories: CommunityCategory[] = Array.isArray(categoriesRes?.data) ? categoriesRes.data : [];
 
   return (
