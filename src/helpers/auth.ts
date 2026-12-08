@@ -376,6 +376,14 @@ export const handleSignUp = async (
           });
           return true;
         }
+        if (result.status === 429) {
+          addToast({
+            title: "Too many requests",
+            description: result.message,
+            color: "warning",
+          });
+          return false;
+        }
       } catch (bulkSmsError) {
         console.error("BulkSMS fallback error:", bulkSmsError);
       }
@@ -476,6 +484,14 @@ export const handleResendOtp = async (
             color: "success",
           });
           return true;
+        }
+        if (result.status === 429) {
+          addToast({
+            title: "Too many requests",
+            description: result.message,
+            color: "warning",
+          });
+          return false;
         }
       } catch (bulkSmsError) {
         console.error("BulkSMS fallback error:", bulkSmsError);

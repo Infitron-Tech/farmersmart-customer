@@ -239,12 +239,21 @@ export const phoneLogin = async (params: {
 
 export const sendPhoneOtp = async (params: {
   phone: string;
-}): Promise<ApiResponse<{ phone: string }>> => {
+}): Promise<ApiResponse<{ phone: string }> & { status?: number }> => {
   try {
     const response = await api.post("/auth/send-phone-otp", null, { params });
     return response.data;
   } catch (error) {
     console.error("API error:", error);
+    // Rate limited: pass the server's "try again in N minutes" message through
+    if (axios.isAxiosError(error) && error.response?.status === 429) {
+      return {
+        success: false,
+        message: error.response.data?.message || "Too many verification codes requested. Please try again later.",
+        data: undefined,
+        status: 429,
+      };
+    }
     return { success: false, message: "Failed to send OTP.", data: undefined };
   }
 };
