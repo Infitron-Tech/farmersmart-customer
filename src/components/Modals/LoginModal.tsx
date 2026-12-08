@@ -264,7 +264,8 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
     dialCode: string,
     name: string,
   ) => {
-    const formattedNumber = `${dialCode}${phoneNumber}`;
+    // E.164 drops the national trunk prefix: 0803... in Nigeria must be sent as +234803...
+    const formattedNumber = `${dialCode}${phoneNumber.replace(/^0+/, "")}`;
     setOtpPhoneNumber(formattedNumber);
     setOtpNumberDetails({ countryCode, dialCode, phoneNumber, name });
 

@@ -462,7 +462,8 @@ export const RegisterModal: FC = () => {
     dialCode: string,
     name: string
   ) => {
-    const formattedNumber = `${dialCode}${phoneNumber}`;
+    // E.164 drops the national trunk prefix: 0803... in Nigeria must be sent as +234803...
+    const formattedNumber = `${dialCode}${phoneNumber.replace(/^0+/, "")}`;
     setPhoneNumber(formattedNumber);
     setNumberDetails({ countryCode, dialCode, phoneNumber, name });
 
