@@ -80,12 +80,14 @@ export const RegisterModal: FC = () => {
     confirmPassword: "",
     name: "",
   });
+  const [registerError, setRegisterError] = useState("");
   const [isCheckingEmail, setIsCheckingEmail] = useState(false);
   const [isCheckingPhone, setIsCheckingPhone] = useState(false);
 
   // Clean up function
   const cleanupModalState = useCallback(() => {
     setStep("details");
+    setRegisterError("");
     setPhoneNumber("");
     setFormData({ name: "", email: "", password: "", confirmPassword: "" });
     setFieldErrors({
@@ -253,6 +255,7 @@ export const RegisterModal: FC = () => {
   const handleDetailsSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
+    setRegisterError("");
 
     const data = Object.fromEntries(new FormData(e.currentTarget));
 
@@ -362,14 +365,14 @@ export const RegisterModal: FC = () => {
       return;
     }
 
-    // Get confirmation result
+    // Get confirmation result (only exists for Firebase, not for the SMS fallback)
     const confirmationResult = window.confirmationResult as
       | ConfirmationResult
       | undefined;
-    if (!confirmationResult) {
+    if (!confirmationResult && window.otpMethod !== "bulksms") {
       addToast({
-        title: t("register_modal.toasts.validating_info.title"),
-        description: t("register_modal.toasts.validating_info.description"),
+        title: t("register_modal.toasts.verification_error.title"),
+        description: t("register_modal.toasts.verification_error.description"),
         color: "danger",
       });
       setIsLoading(false);
@@ -412,7 +415,9 @@ export const RegisterModal: FC = () => {
       if (res.success) {
         setStep("complete");
       } else {
-        onClose();
+        // Keep the form and its values so the user can correct them
+        setRegisterError(res.message);
+        setStep("details");
       }
     } catch (error) {
       const errorMsg =
@@ -474,23 +479,6 @@ export const RegisterModal: FC = () => {
     }
   };
 
-  const isFormValid = () => {
-    return (
-      !fieldErrors.name &&
-      !fieldErrors.email &&
-      !fieldErrors.password &&
-      !fieldErrors.confirmPassword &&
-      !fieldErrors.phone &&
-      phoneNumber &&
-      formData.name &&
-      formData.email &&
-      formData.password &&
-      formData.confirmPassword &&
-      !isCheckingEmail &&
-      !isCheckingPhone
-    );
-  };
-
   return (
     <>
       <button id="register-btn" onClick={onOpen} className="hidden">
@@ -534,6 +522,15 @@ export const RegisterModal: FC = () => {
                       onSubmit={handleDetailsSubmit}
                       validationBehavior="native"
                     >
+                      {registerError && (
+                        <div
+                          role="alert"
+                          className="w-full rounded-lg border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700"
+                        >
+                          {registerError}
+                        </div>
+                      )}
+
                       <div className="flex flex-col gap-6 w-full">
                         <Input
                           isRequired
@@ -549,6 +546,7 @@ export const RegisterModal: FC = () => {
                           value={formData.name}
                           minLength={2}
                           onChange={handleNameChange}
+                          isInvalid={!!fieldErrors.name || undefined}
                           color={fieldErrors.name ? "danger" : "default"}
                           classNames={{ errorMessage: "sm:text-xs" }}
                           errorMessage={fieldErrors.name}
@@ -568,6 +566,7 @@ export const RegisterModal: FC = () => {
                           onChange={handleEmailChange}
                           value={formData.email}
                           isReadOnly={isEmailPrefilled}
+                          isInvalid={!!fieldErrors.email || undefined}
                           color={fieldErrors.email ? "danger" : "default"}
                           classNames={{ errorMessage: "sm:text-xs" }}
                           errorMessage={fieldErrors.email}
@@ -614,7 +613,7 @@ export const RegisterModal: FC = () => {
                           name="password"
                           minLength={8}
                           onChange={handlePasswordChange}
-                          isInvalid={!!fieldErrors.password}
+                          isInvalid={!!fieldErrors.password || undefined}
                           color={fieldErrors.password ? "danger" : "default"}
                           classNames={{
                             errorMessage: "sm:text-xs",
@@ -653,7 +652,7 @@ export const RegisterModal: FC = () => {
                           variant="flat"
                           name="confirmPassword"
                           onChange={handleConfirmPasswordChange}
-                          isInvalid={!!fieldErrors.confirmPassword}
+                          isInvalid={!!fieldErrors.confirmPassword || undefined}
                           color={
                             fieldErrors.confirmPassword ? "danger" : "default"
                           }
@@ -684,7 +683,7 @@ export const RegisterModal: FC = () => {
                         className="w-full font-medium"
                         type="submit"
                         isLoading={isLoading}
-                        isDisabled={!isFormValid()}
+                        isDisabled={isCheckingEmail || isCheckingPhone}
                       >
                         {t("register_modal.buttons.send_verification")}
                       </Button>

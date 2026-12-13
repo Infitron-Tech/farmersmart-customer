@@ -12,6 +12,7 @@ import {
 import { useState, ReactNode } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { sellerRegister } from "@/routes/api";
+import { toNationalMobile, validateMobile } from "@/helpers/validator";
 
 interface SellerRegisterModalProps {
   trigger?: ReactNode;
@@ -72,8 +73,8 @@ export default function SellerRegisterModal({
 
     if (!formData.mobile.trim()) {
       newErrors.mobile = "Mobile number is required";
-    } else if (!/^\d{10}$/.test(formData.mobile.replace(/\D/g, ""))) {
-      newErrors.mobile = "Mobile number must be 10 digits";
+    } else if (validateMobile(formData.mobile)) {
+      newErrors.mobile = validateMobile(formData.mobile);
     }
 
     if (!formData.password.trim()) {
@@ -104,7 +105,7 @@ export default function SellerRegisterModal({
       const response = await sellerRegister({
         name: formData.name,
         email: formData.email,
-        mobile: formData.mobile,
+        mobile: toNationalMobile(formData.mobile),
         password: formData.password,
         password_confirmation: formData.password_confirmation,
         // Required backend fields
@@ -275,7 +276,7 @@ export default function SellerRegisterModal({
                   <Input
                     name="mobile"
                     label="Mobile Number"
-                    placeholder="10-digit mobile number"
+                    placeholder="e.g. 08031234567"
                     value={formData.mobile}
                     onChange={handleChange}
                     isInvalid={!!errors.mobile}

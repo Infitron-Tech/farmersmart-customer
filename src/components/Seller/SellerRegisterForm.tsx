@@ -9,6 +9,7 @@ import {
 } from "@heroui/react";
 import { Upload, CheckCircle, MapPin, FileCheck, User } from "lucide-react";
 import { sellerRegister } from "@/routes/api";
+import { MOBILE_MAX_LENGTH, toNationalMobile, validateMobile } from "@/helpers/validator";
 import { useTranslation } from "react-i18next";
 import LocationAutoComplete from "@/components/Location/LocationAutoComplete";
 import type { LocationAutoCompleteRef } from "@/components/Location/types/LocationAutoComplete.types";
@@ -199,6 +200,8 @@ export default function SellerRegisterForm() {
       newErrors.sellerName = t("pages.sellerRegister.error.required");
     if (!formData.mobile)
       newErrors.mobile = t("pages.sellerRegister.error.required");
+    else if (validateMobile(formData.mobile))
+      newErrors.mobile = validateMobile(formData.mobile);
     if (!formData.email)
       newErrors.email = t("pages.sellerRegister.error.required");
     if (!formData.password)
@@ -307,7 +310,7 @@ export default function SellerRegisterForm() {
       // Append text fields
       submitData.append("name", formData.sellerName);
       submitData.append("email", formData.email);
-      submitData.append("mobile", formData.mobile);
+      submitData.append("mobile", toNationalMobile(formData.mobile));
       submitData.append("password", formData.password);
       submitData.append("address", formData.address);
       submitData.append("city", formData.city);
@@ -609,7 +612,7 @@ export default function SellerRegisterForm() {
                   errorMessage={errors.mobile}
                   variant="bordered"
                   isRequired
-                  maxLength={10}
+                  maxLength={MOBILE_MAX_LENGTH}
                   classNames={{ errorMessage: "text-xs" }}
                 />
                 <Input

@@ -641,6 +641,7 @@
     "email_label": "Email Address",
     "email_placeholder": "Enter your email",
     "errors": {
+      "invalid_credentials": "Incorrect login details. Please check them and try again.",
       "email_not_registered": "This email is not registered yet!",
       "email_verify_failed": "Unable to verify email. Please try again.",
       "mobile_not_registered": "This mobile number is not registered yet.",
@@ -669,7 +670,7 @@
     "email_tab": "Email",
     "mobile_tab": "Mobile",
     "otp_tab": "OTP",
-    "mobile_placeholder": "Enter 10-digit mobile number",
+    "mobile_placeholder": "e.g. 08031234567",
     "mobile_label": "Mobile Number",
     "phone_label": "Phone Number",
     "phone_placeholder": "Enter your phone number",
@@ -1378,6 +1379,7 @@
   "pending": "Pending",
   "phoneInput": {
     "error": {
+      "invalidNigerian": "Enter your full phone number, e.g. 08031234567",
       "invalidLength": "Phone number must be {{max}} digits long",
       "required": "Please enter your Mobile"
     },
@@ -1750,7 +1752,7 @@
   "validTill": "Valid till",
   "validation": {
     "locationRequired": "Please select a map location",
-    "mobileInvalid": "Enter a valid 10-digit number",
+    "mobileInvalid": "Enter your full mobile number, e.g. 08031234567",
     "mobileRequired": "Mobile is required",
     "required": "Required"
   },

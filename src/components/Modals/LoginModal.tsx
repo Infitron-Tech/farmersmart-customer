@@ -57,7 +57,8 @@ import {
   looksLikeMobile,
   validateEmail,
   validateMobile,
-  validatePassword,
+  toNationalMobile,
+  MOBILE_MAX_LENGTH,
 } from "@/helpers/validator";
 import { useSettings } from "@/contexts/SettingsContext";
 import { useTranslation } from "react-i18next";
@@ -93,6 +94,9 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
   const { authSettings, demoMode } = useSettings();
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
+  // Sign-in failure shown above the form. Kept out of the field errors because an
+  // invalid field blocks native form submission, which would prevent a retry.
+  const [loginError, setLoginError] = useState("");
   const [emailValue, setEmailValue] = useState(demoMode ? demoEmail : "");
   const [mobileValue, setMobileValue] = useState(demoMode ? demoNumber : "");
   const [passwordValue, setPasswordValue] = useState(
@@ -170,7 +174,7 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
         setIsCheckingEmail,
         () => {},
       );
-      if (!exists) {
+      if (exists === false) {
         setErrors((prev) => ({
           ...prev,
           email: t("login_modal.errors.email_not_registered"),
@@ -187,6 +191,7 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
   const handleEmailChange = useCallback(
     (value: string) => {
       setEmailValue(value);
+      setLoginError("");
       setErrors((prev) => ({ ...prev, email: undefined }));
 
       if (value && looksLikeMobile(value) && !looksLikeEmail(value)) {
@@ -208,23 +213,20 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
       return;
     }
 
-    // Validation — must be 10 digits
-    if (mobile.length !== 10) {
-      setErrors((prev) => ({
-        ...prev,
-        mobile: "Please enter a valid 10-digit mobile number",
-      }));
+    const mobileError = validateMobile(mobile);
+    if (mobileError) {
+      setErrors((prev) => ({ ...prev, mobile: mobileError }));
       return;
     }
 
     try {
       setIsCheckingMobile(true);
       const exists = await checkPhoneExists(
-        mobile,
+        toNationalMobile(mobile),
         setIsCheckingMobile,
         () => {},
       );
-      if (!exists) {
+      if (exists === false) {
         setErrors((prev) => ({
           ...prev,
           mobile: t("login_modal.errors.mobile_not_registered"),
@@ -240,8 +242,9 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
   // Handle mobile input change
   const handleMobileChange = useCallback(
     (value: string) => {
-      const digitsOnly = value.replace(/\D/g, "").slice(0, 10);
+      const digitsOnly = value.replace(/\D/g, "");
       setMobileValue(digitsOnly);
+      setLoginError("");
       setErrors((prev) => ({ ...prev, mobile: undefined }));
 
       if (value && looksLikeEmail(value)) {
@@ -297,7 +300,7 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
         setIsCheckingMobile,
         () => {},
       );
-      if (!exists) {
+      if (exists === false) {
         setErrors((prev) => ({
           ...prev,
           phone: t("login_modal.errors.mobile_not_registered"),
@@ -370,11 +373,11 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
       return;
     }
 
-    // Get confirmation result
+    // Get confirmation result (only exists for Firebase, not for the SMS fallback)
     const confirmationResult = window.confirmationResult as
       | ConfirmationResult
       | undefined;
-    if (!confirmationResult) {
+    if (!confirmationResult && window.otpMethod !== "bulksms") {
       addToast({
         title: t("login_modal.errors.verification_error_title"),
         description: t("login_modal.errors.verification_error_desc"),
@@ -401,6 +404,9 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
         });
       } else {
         // Firebase phone login
+        if (!confirmationResult) {
+          throw new Error(t("login_modal.errors.verification_error_desc"));
+        }
         const userCredential = await confirmationResult.confirm(otp);
 
         // Get the Firebase ID token
@@ -507,6 +513,7 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
     const newMode = key as LoginMode;
     setLoginMode(newMode);
     setErrors({});
+    setLoginError("");
 
     if (newMode === "email") {
       setMobileValue("");
@@ -531,6 +538,7 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
   const handleLoginSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
+    setLoginError("");
 
     const formData = new FormData(e.currentTarget);
     const password = passwordValue;
@@ -558,8 +566,8 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
       }
     }
 
-    const passwordError = validatePassword(password);
-    if (passwordError) validationErrors.password = passwordError;
+    // Length rules belong to sign-up; here the server decides if the password is right
+    if (!password) validationErrors.password = "Password is required";
 
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -573,12 +581,22 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
           loginMode === "email" ? (formData.get("email") as string) : undefined,
         mobile:
           loginMode === "mobile"
-            ? (formData.get("mobile") as string)
+            ? toNationalMobile(formData.get("mobile") as string)
             : undefined,
         password,
       };
 
-      await handleLoginUser(loginData, dispatch);
+      const response = await handleLoginUser(loginData, dispatch);
+
+      if (!response.success) {
+        // No status means the server answered and rejected the credentials
+        setLoginError(
+          response.status === undefined
+            ? t("login_modal.errors.invalid_credentials")
+            : response.message,
+        );
+        return;
+      }
 
       setErrors({});
       setEmailValue("");
@@ -586,10 +604,7 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
       onOpenChange();
     } catch (error) {
       console.error("Login failed:", error);
-      setErrors((prev) => ({
-        ...prev,
-        password: "Login failed. Please check your credentials.",
-      }));
+      setLoginError("An unexpected error occurred. Please try again later.");
     } finally {
       setIsLoading(false);
     }
@@ -626,8 +641,8 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
 
     if (!farmerFormData.mobile.trim()) {
       newErrors.mobile = "Mobile number is required";
-    } else if (!/^\d{10}$/.test(farmerFormData.mobile.replace(/\D/g, ""))) {
-      newErrors.mobile = "Mobile number must be 10 digits";
+    } else if (validateMobile(farmerFormData.mobile)) {
+      newErrors.mobile = validateMobile(farmerFormData.mobile);
     }
 
     if (!farmerFormData.password.trim()) {
@@ -657,7 +672,7 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
       const response = await sellerRegister({
         name: farmerFormData.name,
         email: farmerFormData.email,
-        mobile: farmerFormData.mobile,
+        mobile: toNationalMobile(farmerFormData.mobile),
         password: farmerFormData.password,
         password_confirmation: farmerFormData.password_confirmation,
         // Required backend fields
@@ -739,6 +754,7 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
   // Reset form when modal closes
   const handleModalClose = () => {
     setErrors({});
+    setLoginError("");
     setEmailValue("");
     setMobileValue("");
     setPasswordValue("");
@@ -1048,6 +1064,15 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
                     onSubmit={handleLoginSubmit}
                     autoComplete="off"
                   >
+                    {loginError && (
+                      <div
+                        role="alert"
+                        className="w-full rounded-lg border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700"
+                      >
+                        {loginError}
+                      </div>
+                    )}
+
                     {/* Input Fields */}
                     <div className="flex flex-col gap-6 w-full">
                       {loginMode === "email" ? (
@@ -1062,7 +1087,7 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
                           name="email"
                           type="email"
                           value={emailValue}
-                          isInvalid={!!errors.email}
+                          isInvalid={!!errors.email || undefined}
                           errorMessage={errors.email}
                           onChange={(e) => handleEmailChange(e.target.value)}
                           isReadOnly={isEmailReadOnly}
@@ -1091,10 +1116,10 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
                           onChange={(e) => handleMobileChange(e.target.value)}
                           isReadOnly={isMobileReadOnly}
                           onFocus={() => setIsMobileReadOnly(false)}
-                          isInvalid={!!errors.mobile}
+                          isInvalid={!!errors.mobile || undefined}
                           errorMessage={errors.mobile}
                           classNames={{ errorMessage: "text-xs" }}
-                          maxLength={10}
+                          maxLength={MOBILE_MAX_LENGTH}
                           endContent={
                             isCheckingMobile ? (
                               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary" />
@@ -1115,7 +1140,15 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
                         name="password"
                         type={showPassword ? "text" : "password"}
                         value={passwordValue}
-                        onChange={(e) => setPasswordValue(e.target.value)}
+                        onChange={(e) => {
+                          setPasswordValue(e.target.value);
+                          setLoginError("");
+                          setErrors((prev) => ({
+                            ...prev,
+                            password: undefined,
+                          }));
+                        }}
+                        isInvalid={!!errors.password || undefined}
                         errorMessage={errors.password}
                         classNames={{ errorMessage: "text-xs" }}
                         endContent={
@@ -1225,7 +1258,7 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
                     <Input
                       name="mobile"
                       label="Mobile Number"
-                      placeholder="10-digit mobile number"
+                      placeholder="e.g. 08031234567"
                       value={farmerFormData.mobile}
                       onChange={handleFarmerChange}
                       isInvalid={!!farmerErrors.mobile}

@@ -25,6 +25,7 @@ import {
 } from "libphonenumber-js";
 import examples from "libphonenumber-js/examples.mobile.json"; // needed for max length check
 import { useTranslation } from "react-i18next";
+import { MOBILE_MAX_LENGTH, toNationalMobile } from "@/helpers/validator";
 
 interface CountryData {
   name: string;
@@ -210,6 +211,19 @@ const PhoneInput: FC<PhoneInputProps> = ({
     return num;
   }, []);
 
+  // Nigerians type the full number with its leading 0, so accept it and report the
+  // national number without it.
+  const isNigeria = state.selectedCountryCode === "NG";
+  const nationalNumber = isNigeria
+    ? toNationalMobile(state.phoneNumber)
+    : state.phoneNumber;
+  const isWrongLength =
+    !isReadOnly &&
+    state.phoneNumber.length > 0 &&
+    (isNigeria
+      ? nationalNumber.length !== 10
+      : nationalNumber.length < (state.maxPhoneLength ?? 12));
+
   const handlePhoneNumberChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => {
       const value = e.target.value;
@@ -220,7 +234,9 @@ const PhoneInput: FC<PhoneInputProps> = ({
       setState((prev) => ({ ...prev, phoneNumber: formattedValue }));
       onPhoneChange?.(
         state.selectedCountryCode,
-        cleanedValue,
+        state.selectedCountryCode === "NG"
+          ? toNationalMobile(cleanedValue)
+          : cleanedValue,
         state.selectedCountry?.dialCode || "",
         state.selectedCountry?.name || "",
       );
@@ -366,7 +382,7 @@ const PhoneInput: FC<PhoneInputProps> = ({
           placeholder={placeholder}
           className="flex-1"
           type="tel"
-          maxLength={state.maxPhoneLength}
+          maxLength={isNigeria ? MOBILE_MAX_LENGTH : state.maxPhoneLength}
           variant={variant}
           classNames={{
             inputWrapper: "pl-0",
@@ -374,19 +390,17 @@ const PhoneInput: FC<PhoneInputProps> = ({
           }}
           isDisabled={isLoading}
           aria-label="Phone number"
-          isInvalid={
-            state.phoneNumber.length > 0 &&
-            state.phoneNumber.length < (state.maxPhoneLength ?? 12)
-          }
+          // undefined (not false) lets the built-in "required" message show
+          isInvalid={isWrongLength || undefined}
           errorMessage={({ validationDetails }) => {
             if (validationDetails.valueMissing) {
               return t("phoneInput.error.required");
             }
 
-            if (
-              state.phoneNumber.length > 0 &&
-              state.phoneNumber.length < (state.maxPhoneLength ?? 12)
-            ) {
+            if (isWrongLength && isNigeria) {
+              return t("phoneInput.error.invalidNigerian");
+            }
+            if (isWrongLength) {
               return t("phoneInput.error.invalidLength", {
                 max: state.maxPhoneLength,
               });

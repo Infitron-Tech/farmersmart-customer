@@ -638,7 +638,7 @@ export const handleRegisterUser = async (
 
       // Attempt login immediately after registration
       await handleLoginUser(
-        { email, password, renderToast: false, mobile: "" },
+        { email, password, renderToast: false, mobile: undefined },
         dispatch,
       );
     } else {
@@ -663,6 +663,7 @@ export const handleRegisterUser = async (
 };
 
 // Login
+// Failures are returned, not toasted, so the form can show them inline.
 
 export const handleLoginUser = async (
   {
@@ -677,10 +678,10 @@ export const handleLoginUser = async (
     renderToast?: boolean;
   },
   dispatch: AppDispatch,
-) => {
+): Promise<ApiResponse<userData> & { status?: number }> => {
   try {
     const fcm_token = localStorage.getItem("fcm-token") || "";
-    const response: ApiResponse<userData> = await login({
+    const response = await login({
       email,
       password,
       mobile,
@@ -719,25 +720,17 @@ export const handleLoginUser = async (
           color: "success",
         });
       }
-    } else {
-      if (renderToast) {
-        addToast({
-          title: i18n.t("login_modal.login_failed_toast"),
-          color: "danger",
-        });
-      }
     }
 
     return response;
   } catch (error) {
     console.error("Login Error:", error);
-    if (renderToast) {
-      addToast({
-        title: "Login Error",
-        description: "An unexpected error occurred. Please try again later.",
-        color: "danger",
-      });
-    }
+    return {
+      success: false,
+      message: "An unexpected error occurred. Please try again later.",
+      data: undefined,
+      status: 0,
+    };
   }
 };
 

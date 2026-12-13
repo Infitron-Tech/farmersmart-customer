@@ -86,13 +86,21 @@ export const isValidUrl = (url: string) => {
   }
 };
 
+// Longest way to type a Nigerian number: +234 0803 123 4567 without spaces
+export const MOBILE_MAX_LENGTH = 15;
+
+// Reduce 08031234567, 2348031234567 or +23408031234567 to the 10 digits that accounts
+// are stored under (8031234567).
+export const toNationalMobile = (value: string): string =>
+  value
+    .replace(/\D/g, "")
+    .replace(/^234(?=0?\d{10}$)/, "")
+    .replace(/^0/, "");
+
 export const validateMobile = (mobile: string): string => {
   if (!mobile.trim()) return "Mobile number is required";
-  const digitsOnly = mobile.replace(/\D/g, "");
-  if (digitsOnly.length !== 10)
-    return "Mobile number must be exactly 10 digits";
-  if (!/^[6-9]\d{9}$/.test(digitsOnly))
-    return "Please enter a valid Indian mobile number";
+  if (!/^[6-9]\d{9}$/.test(toNationalMobile(mobile)))
+    return "Enter your full mobile number, e.g. 08031234567";
   return "";
 };
 

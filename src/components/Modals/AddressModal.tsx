@@ -17,6 +17,7 @@ import LocationAutoComplete from "@/components/Location/LocationAutoComplete";
 import { Address } from "@/types/ApiResponse";
 import type { LocationAutoCompleteRef } from "@/components/Location/types/LocationAutoComplete.types";
 import { addAddress, editAddress } from "@/routes/api";
+import { MOBILE_MAX_LENGTH, validateMobile } from "@/helpers/validator";
 import { useSettings } from "@/contexts/SettingsContext";
 import { useTranslation } from "react-i18next";
 import { staticLat, staticLng } from "@/config/constants";
@@ -184,7 +185,7 @@ const AddressModal: FC<AddressModalProps> = ({
     if (!formData.zipcode.trim()) newErrors.zipcode = t("validation.required");
     if (!formData.mobile.trim()) {
       newErrors.mobile = t("validation.mobileRequired");
-    } else if (!/^\d{10}$/.test(formData.mobile.replace(/\s+/g, ""))) {
+    } else if (validateMobile(formData.mobile)) {
       newErrors.mobile = t("validation.mobileInvalid");
     }
     if (!location) newErrors.location = t("validation.locationRequired");
@@ -416,7 +417,7 @@ const AddressModal: FC<AddressModalProps> = ({
                     handleInputChange("mobile", value);
                   }
                 }}
-                maxLength={10}
+                maxLength={MOBILE_MAX_LENGTH}
                 isInvalid={!!errors.mobile}
                 errorMessage={errors.mobile}
                 isRequired

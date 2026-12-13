@@ -81,7 +81,25 @@ const api = axios.create({
 // Apply interceptors to the axios instance
 setupInterceptors(api);
 
+// Pass the server's own message through for rejected requests (4xx, e.g. "email has already
+// been taken"). Server errors and network failures get a generic, user-safe message.
+const authErrorResponse = (error: unknown) => {
+  const response = axios.isAxiosError(error) ? error.response : undefined;
+  const serverMessage =
+    response && response.status < 500 ? response.data?.message : undefined;
+  return {
+    success: false,
+    message:
+      serverMessage ||
+      "We couldn't reach the server. Please check your connection and try again.",
+    data: undefined,
+    status: response?.status ?? 0,
+  };
+};
+
 /* <----------------- API Function --------------------->*/
+// Send credentials, tokens and personal data in the request body, never as `params`:
+// query strings end up in server access logs.
 
 // ALL Settings
 export const getSettings = async (
@@ -143,7 +161,7 @@ export const verifyUser = async (params: {
   value: string;
 }): Promise<ApiResponse<VerifyUserData>> => {
   try {
-    const response = await api.post("/verify-user", null, { params });
+    const response = await api.post("/verify-user", params);
     return response.data;
   } catch (error) {
     console.error("API error:", error);
@@ -161,11 +179,11 @@ export const registerUser = async (params: {
   password_confirmation: string;
 }) => {
   try {
-    const response = await api.post("/register", null, { params });
+    const response = await api.post("/register", params);
     return response.data;
   } catch (error) {
     console.error("API error:", error);
-    return fallbackApiRes;
+    return authErrorResponse(error);
   }
 };
 
@@ -185,13 +203,13 @@ export const login = async (params: {
   mobile?: string;
   fcm_token?: string | null;
   device_type?: "web";
-}): Promise<ApiResponse<userData>> => {
+}): Promise<ApiResponse<userData> & { status?: number }> => {
   try {
-    const response = await api.post("/login", null, { params });
+    const response = await api.post("/login", params);
     return response.data;
   } catch (error) {
     console.error("API error:", error);
-    return { success: false, message: "An error occurred.", data: undefined };
+    return authErrorResponse(error);
   }
 };
 
@@ -201,7 +219,7 @@ export const googleLogin = async (params: {
   device_type?: "web";
 }): Promise<ApiResponse<userData>> => {
   try {
-    const response = await api.post("/auth/google/callback", null, { params });
+    const response = await api.post("/auth/google/callback", params);
     return response.data;
   } catch (error) {
     console.error("API error:", error);
@@ -215,7 +233,7 @@ export const appleLogin = async (params: {
   device_type?: "web";
 }): Promise<ApiResponse<userData>> => {
   try {
-    const response = await api.post("/auth/apple/callback", null, { params });
+    const response = await api.post("/auth/apple/callback", params);
     return response.data;
   } catch (error) {
     console.error("API error:", error);
@@ -229,7 +247,7 @@ export const phoneLogin = async (params: {
   device_type?: "web";
 }): Promise<ApiResponse<userData>> => {
   try {
-    const response = await api.post("/auth/phone/callback", null, { params });
+    const response = await api.post("/auth/phone/callback", params);
     return response.data;
   } catch (error) {
     console.error("API error:", error);
@@ -241,7 +259,7 @@ export const sendPhoneOtp = async (params: {
   phone: string;
 }): Promise<ApiResponse<{ phone: string }> & { status?: number }> => {
   try {
-    const response = await api.post("/auth/send-phone-otp", null, { params });
+    const response = await api.post("/auth/send-phone-otp", params);
     return response.data;
   } catch (error) {
     console.error("API error:", error);
@@ -263,7 +281,7 @@ export const verifyPhoneOtp = async (params: {
   otp: string;
 }): Promise<ApiResponse<null>> => {
   try {
-    const response = await api.post("/auth/verify-phone-otp", null, { params });
+    const response = await api.post("/auth/verify-phone-otp", params);
     return response.data;
   } catch (error) {
     console.error("API error:", error);
@@ -278,7 +296,7 @@ export const phoneBulkSmsLogin = async (params: {
   device_type?: "web";
 }): Promise<ApiResponse<userData>> => {
   try {
-    const response = await api.post("/auth/phone/bulksms-login", null, { params });
+    const response = await api.post("/auth/phone/bulksms-login", params);
     return response.data;
   } catch (error) {
     console.error("API error:", error);
@@ -313,7 +331,7 @@ export const forgotPassword = async (params: {
   email: string;
 }): Promise<ApiResponse<null>> => {
   try {
-    const response = await api.post("/forget-password", null, { params });
+    const response = await api.post("/forget-password", params);
     return response.data;
   } catch (error) {
     console.error("API error:", error);
