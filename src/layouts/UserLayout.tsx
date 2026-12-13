@@ -184,7 +184,7 @@ const UserLayout: FC<UserLayoutProps> = ({ children, activeTab }) => {
       items.push(
         <ListboxItem
           key="farmer-dashboard-sidebar"
-          onClick={() => window.open("https://backend.farmersmart.ng/seller", "_blank")}
+          onClick={() => window.open(`${process.env.NEXT_PUBLIC_ADMIN_PANEL_URL}/seller`, "_blank")}
           className="my-0.5 text-success"
           title="Go to Farmer Dashboard"
           textValue={t("userLayout.farmerDashboard") || "Farmer Dashboard"}

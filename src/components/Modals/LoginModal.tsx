@@ -1443,7 +1443,7 @@ export const LoginModal: FC<LoginModalProps> = ({ triggerView = "btn" }) => {
                 <Button
                   color="success"
                   onPress={() => {
-                    window.open("https://backend.farmersmart.ng/seller", "_blank");
+                    window.open(`${process.env.NEXT_PUBLIC_ADMIN_PANEL_URL}/seller`, "_blank");
                     setShowFarmerSuccessModal(false);
                     onSuccessClose();
                     handleModalClose();
