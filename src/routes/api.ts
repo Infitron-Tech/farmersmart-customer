@@ -1555,6 +1555,16 @@ export const sellerRegister = async (
   }
 };
 
+export const becomeFarmer = async (): Promise<ApiResponse<userData>> => {
+  try {
+    const response = await api.post("/seller/become-farmer");
+    return response.data;
+  } catch (error: any) {
+    console.error("API error:", error);
+    return error?.response?.data ?? fallbackApiRes;
+  }
+};
+
 export const getSellerReviews = async (params: {
   seller_id?: string | number;
   page: string | number;

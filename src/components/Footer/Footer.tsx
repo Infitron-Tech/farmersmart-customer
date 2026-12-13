@@ -10,19 +10,15 @@ import { Chip, Image } from "@heroui/react";
 import { useSettings } from "@/contexts/SettingsContext";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
-import { useSelector } from "react-redux";
-import { RootState } from "@/lib/redux/store";
 import dynamic from "next/dynamic";
 
-const SellerRegisterModal = dynamic(
-  () => import("@/components/Modals/SellerRegisterModal"),
-  { ssr: false }
-);
+const BecomeFarmer = dynamic(() => import("@/components/Seller/BecomeFarmer"), {
+  ssr: false,
+});
 
 const Footer: FC = () => {
   const { webSettings } = useSettings();
   const { t } = useTranslation();
-  const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
 
   const version = process.env.NEXT_PUBLIC_APP_VERSION || "0";
 
@@ -147,15 +143,13 @@ const Footer: FC = () => {
                     {label}
                   </Link>
                 ))}
-                {!isLoggedIn && (
-                  <SellerRegisterModal
-                    trigger={
-                      <button className="block w-full text-slate-300 hover:text-primary-400 transition-colors text-center text-xs py-1 cursor-pointer">
-                        Become a Farmer
-                      </button>
-                    }
-                  />
-                )}
+                <BecomeFarmer
+                  trigger={
+                    <button className="block w-full text-slate-300 hover:text-primary-400 transition-colors text-center text-xs py-1 cursor-pointer">
+                      Become a Farmer
+                    </button>
+                  }
+                />
               </div>
             </div>
 
@@ -363,15 +357,13 @@ const Footer: FC = () => {
                     {label}
                   </Link>
                 ))}
-                {!isLoggedIn && (
-                  <SellerRegisterModal
-                    trigger={
-                      <button className="block text-slate-300 hover:text-primary-400 transition-all transform hover:translate-x-1 cursor-pointer">
-                        Become a Farmer
-                      </button>
-                    }
-                  />
-                )}
+                <BecomeFarmer
+                  trigger={
+                    <button className="block text-slate-300 hover:text-primary-400 transition-all transform hover:translate-x-1 cursor-pointer">
+                      Become a Farmer
+                    </button>
+                  }
+                />
               </div>
             </div>
 

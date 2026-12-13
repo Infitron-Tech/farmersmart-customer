@@ -153,7 +153,16 @@ const ProfileBtn: FC = () => {
                 🌾 Farmer Dashboard
               </DropdownItem>
             </>
-          ) : null}
+          ) : (
+            <DropdownItem
+              key="/seller-register"
+              startContent={<Sprout size={16} />}
+              textValue="Become a Farmer"
+              classNames={{ title: "text-xs" }}
+            >
+              Become a Farmer
+            </DropdownItem>
+          )}
 
           <DropdownItem
             key="logout"
