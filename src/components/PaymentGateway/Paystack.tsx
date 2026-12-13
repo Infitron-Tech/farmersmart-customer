@@ -1,5 +1,6 @@
 import { handleCheckout } from "@/helpers/functionalHelpers";
 import { getCartDataFromRedux } from "@/helpers/getters";
+import { updateCartData } from "@/helpers/updators";
 import { setPromoCode } from "@/lib/redux/slices/checkoutSlice";
 import { store } from "@/lib/redux/store";
 import { paystackCreateOrder } from "@/routes/api";
@@ -139,12 +140,24 @@ const PayStack: FC<{
         transactionId = walletOrderData.transaction?.id?.toString();
       } else {
         // ✅ Order Flow: Create new PayStack order
-        const cartData = getCartDataFromRedux();
+        // The server refuses a payment below the order total, so charge the up-to-date one
+        const refreshed = await updateCartData(true, false);
+        const amount = getCartDataFromRedux()?.payment_summary.payable_amount;
+
+        if (!refreshed?.success || !amount) {
+          addToast({
+            title: "Could not confirm your order total",
+            description: "Please check your cart and try again.",
+            color: "danger",
+          });
+          setIsLoading(false);
+          return;
+        }
 
         // ✅ Always create a fresh order to avoid duplicate reference errors
         const res: ApiResponse<PaystackCreateOrderResponse> =
           await paystackCreateOrder({
-            amount: cartData?.payment_summary.payable_amount || 1 * 100,
+            amount,
           });
 
         if (!res.success || !res.data) {
